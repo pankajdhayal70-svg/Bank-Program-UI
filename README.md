@@ -30,7 +30,16 @@ A desktop multi-user banking application built with **Python**, featuring a grap
 ```text
 Bank-Program-UI/
 │
-├── main.py         # Application entry point
+├── main.py         # Application entry point (PyQt5)
 ├── Banker.py       # Core banking logic & JSON data management
 ├── ui.py           # PyQt5 user interface classes and layouts
+├── index.html      # Web UI entry point (GitHub Pages)
+├── styles.css      # Web UI dark theme styles
+├── bank.js         # Browser banking logic (localStorage + JSON export/import)
+├── app.js          # Web UI controller
 └── README.md       # Project documentation
+```
+
+## Live Web Demo
+
+Open the deployed Web UI on GitHub Pages: `https://pankajdhayal70-svg.github.io/Bank-Program-UI/`

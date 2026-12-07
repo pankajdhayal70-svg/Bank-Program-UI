@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>PyBank — Multi-User Banking System (Web UI)</title>
+  <meta name="description" content="Web interface for PyBank (Bank-Program-UI): multi-user accounts, deposits, withdrawals, transfers, lockout protection, and transaction history." />
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <div class="app-container">
+    <!-- Top Header -->
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-icon" aria-hidden="true">&#8377;</div>
+        <div>
+          <h1>PyBank</h1>
+          <p class="subtitle">Multi-User Banking Management System &middot; Web Edition</p>
+        </div>
+      </div>
+
+      <div class="topbar-actions">
+        <button type="button" class="btn btn-ghost btn-sm" id="btnExportJson" title="Export accounts as account_details.json">Export JSON</button>
+        <label class="btn btn-ghost btn-sm file-btn" title="Import account_details.json">
+          Import JSON
+          <input type="file" id="inputImportJson" accept=".json,application/json" hidden />
+        </label>
+      </div>
+    </header>
+
+    <!-- AUTH VIEW: Login / Create Account -->
+    <main id="authView" class="auth-layout">
+      <section class="card auth-card" id="loginPanel">
+        <h2>Sign In</h2>
+        <p class="card-sub">Enter your 4-digit User ID and password to access your account.</p>
+
+        <form id="loginForm" novalidate>
+          <div class="field">
+            <label for="loginUid">User ID</label>
+            <input type="text" id="loginUid" placeholder="e.g. 1001" autocomplete="username" />
+          </div>
+          <div class="field">
+            <label for="loginPass">Password</label>
+            <input type="password" id="loginPass" placeholder="Password" autocomplete="current-password" />
+          </div>
+          <div class="msg-line" id="loginMsg" role="status"></div>
+          <button type="submit" class="btn btn-primary btn-block">Login</button>
+          <button type="button" class="btn btn-secondary btn-block" id="btnShowCreate">Create Account</button>
+        </form>
+      </section>
+
+      <section class="card auth-card hidden" id="createPanel">
+        <h2>Create Account</h2>
+        <p class="card-sub">Letters and spaces only for name. A unique 4-digit UID will be generated.</p>
+
+        <form id="createForm" novalidate>
+          <div class="field">
+            <label for="createName">Full Name</label>
+            <input type="text" id="createName" placeholder="e.g. Pankaj Dhayal" />
+          </div>
+          <div class="field">
+            <label for="createPass">Password</label>
+            <input type="password" id="createPass" placeholder="Create Password" autocomplete="new-password" />
+          </div>
+          <div class="msg-line" id="createMsg" role="status"></div>
+          <button type="submit" class="btn btn-primary btn-block">Create</button>
+          <button type="button" class="btn btn-ghost btn-block" id="btnBackLogin">Back to Login</button>
+        </form>
+      </section>
+
+      <!-- Registered Accounts & Demo Helper -->
+      <aside class="card helper-card">
+        <div class="helper-header">
+          <h3>Registered Accounts</h3>
+          <button type="button" class="btn btn-ghost btn-sm" id="btnSeedDemo">Load Demo Users</button>
+        </div>
+        <p class="card-sub">Stored locally in your browser (compatible with <code>account_details.json</code>).</p>
+        <div id="registeredList" class="registered-list">
+          <!-- Rendered by app.js -->
+        </div>
+      </aside>
+    </main>
+
+    <!-- BANK DASHBOARD VIEW -->
+    <main id="bankView" class="bank-layout hidden">
+      <section class="card profile-banner">
+        <div class="profile-info">
+          <div class="avatar" id="userAvatar">A</div>
+          <div>
+            <div class="profile-name-row">
+              <h2 id="dashName">User</h2>
+              <button type="button" class="uid-badge" id="dashUidBtn" title="Click to copy User ID">
+                UID: <span id="dashUid">0000</span>
+              </button>
+            </div>
+            <p class="card-sub" id="welcomeBanner"></p>
+          </div>
+        </div>
+
+        <div class="balance-box">
+          <span class="balance-label">Current Balance</span>
+          <span class="balance-amount" id="dashBalance">0</span>
+        </div>
+
+        <button type="button" class="btn btn-danger-outline" id="btnLogout">Logout</button>
+      </section>
+
+      <section class="card tabs-card">
+        <div class="tabs-bar" role="tablist">
+          <button type="button" class="tab-btn active" role="tab" aria-selected="true" data-tab="home">Home</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="transfer">Transfer</button>
+          <button type="button" class="tab-btn" role="tab" aria-selected="false" data-tab="history">History</button>
+        </div>
+
+        <!-- Tab 1: Home (Deposit / Withdraw) -->
+        <div class="tab-pane active" id="tab-home" role="tabpanel">
+          <div class="op-panel">
+            <div class="field">
+              <label for="homeAmount">Amount</label>
+              <input type="text" inputmode="numeric" id="homeAmount" placeholder="Enter integer amount" />
+            </div>
+
+            <div class="quick-chips" aria-label="Quick amount presets">
+              <button type="button" class="chip" data-amt="100">+100</button>
+              <button type="button" class="chip" data-amt="500">+500</button>
+              <button type="button" class="chip" data-amt="1000">+1000</button>
+              <button type="button" class="chip" data-amt="5000">+5000</button>
+            </div>
+
+            <div class="msg-line" id="homeMsg" role="status"></div>
+
+            <div class="op-actions">
+              <button type="button" class="btn btn-success" id="btnDeposit">Deposit</button>
+              <button type="button" class="btn btn-danger" id="btnWithdraw">Withdraw</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Tab 2: Transfer -->
+        <div class="tab-pane" id="tab-transfer" role="tabpanel">
+          <div class="op-panel">
+            <div class="field-row">
+              <div class="field">
+                <label for="trAmount">Amount</label>
+                <input type="text" inputmode="numeric" id="trAmount" placeholder="Enter amount" />
+              </div>
+              <div class="field">
+                <label for="trReceiverId">Receiver ID</label>
+                <input type="text" id="trReceiverId" placeholder="4-digit Receiver UID" />
+              </div>
+            </div>
+
+            <div class="quick-receivers">
+              <span class="mini-label">Quick Select Recipient:</span>
+              <div id="receiverChips" class="chip-row"></div>
+            </div>
+
+            <div class="msg-line" id="trMsg" role="status"></div>
+
+            <button type="button" class="btn btn-primary btn-block" id="btnTransfer">Transfer Funds</button>
+          </div>
+        </div>
+
+        <!-- Tab 3: History -->
+        <div class="tab-pane" id="tab-history" role="tabpanel">
+          <div class="history-toolbar">
+            <div class="filter-group" id="historyFilterGroup">
+              <button type="button" class="chip active" data-filter="all">All</button>
+              <button type="button" class="chip" data-filter="deposit">Deposit</button>
+              <button type="button" class="chip" data-filter="withdraw">Withdraw</button>
+              <button type="button" class="chip" data-filter="transfer">Transfer</button>
+              <button type="button" class="chip" data-filter="received">Received</button>
+            </div>
+            <button type="button" class="btn btn-ghost btn-sm" id="btnRefreshHistory">Refresh</button>
+          </div>
+
+          <div class="table-wrap">
+            <table class="history-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Time</th>
+                  <th>Type</th>
+                  <th>Amount</th>
+                  <th>Balance</th>
+                  <th>Note</th>
+                </tr>
+              </thead>
+              <tbody id="historyBody">
+                <!-- Rendered by app.js -->
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>PyBank Web UI &middot; Ported from Python/PyQt5 (<code>Banker.py</code>, <code>ui.py</code>)</span>
+      <a href="https://github.com/pankajdhayal70-svg/Bank-Program-UI" target="_blank" rel="noopener">GitHub Repo</a>
+    </footer>
+  </div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
