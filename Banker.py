@@ -1,6 +1,7 @@
 import random
 import datetime
 import json
+from database import save_history
 
 accounts={}
 
@@ -66,6 +67,7 @@ class Bank:
             uid=str(random.randint(1000,10000))
         user=Bank(name,uid,password)
         accounts[uid]=user
+        save_history(int(uid),name=name,password=password)
         save_data()
         return {'success':True,'msg':"",'cause':None,'user':user    }
     
@@ -84,8 +86,9 @@ class Bank:
                              "balance":self.balance,
                              "note":f"{amount} deposited"
                              })
+        save_history(self.uid,amount,self.balance,name=self.name)
         save_data()
-        return {'success':True,'msg':f'{amount} Deposited'}
+        return {'success':True,' sg':f'{amount} Deposited','msg':f"{amount } deposited"}
     
     def withdraw(self,amount):
         amount=self.get_amount(amount)
@@ -102,6 +105,7 @@ class Bank:
                              "balance":self.balance,
                              "note":f"{amount} withdrawal"
                              })
+        save_history(self.uid,0-amount,self.balance,name=self.name)
         save_data()
         return {'success':True,'msg':f'{amount} Withdrawn'}
     
@@ -133,6 +137,7 @@ class Bank:
                              "balance":receiver.balance,
                              "note":f"{amount} received from {self.name}"
                              })
+        save_history(self.uid,0-amount,self.balance,rid,name=self.name,password=receiver.name)
         save_data()
         return {'success':True,'msg':f'{amount} transferred to {receiver.name}'}
 
